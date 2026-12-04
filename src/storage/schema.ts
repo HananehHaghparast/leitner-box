@@ -1,0 +1,156 @@
+import type { AppData, BoxNumber, Deck, Flashcard, Session, SessionAnswer, Settings } from '../types';
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+function isTimestamp(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+export function parseBox(value: unknown): BoxNumber | null {
+  switch (value) {
+    case 1:
+      return 1;
+    case 2:
+      return 2;
+    case 3:
+      return 3;
+    case 4:
+      return 4;
+    case 5:
+      return 5;
+    default:
+      return null;
+  }
+}
+
+export function parseDeck(value: unknown): Deck | null {
+  if (!isRecord(value)) return null;
+  const { id, name } = value;
+  if (!isNonEmptyString(id) || !isNonEmptyString(name)) return null;
+  return { id, name };
+}
+
+export function parseCard(value: unknown): Flashcard | null {
+  if (!isRecord(value)) return null;
+  const { id, deckId, question, answer, nextReview } = value;
+  const box = parseBox(value.box);
+  if (!isNonEmptyString(id) || !isNonEmptyString(deckId)) return null;
+  if (!isNonEmptyString(question) || !isNonEmptyString(answer)) return null;
+  if (box === null || !isTimestamp(nextReview)) return null;
+  return { id, deckId, question, answer, box, nextReview };
+}
+
+function parseAnswer(value: unknown): SessionAnswer | null {
+  if (!isRecord(value)) return null;
+  const { cardId, correct, timedOut, fromNextReview, toNextReview } = value;
+  const fromBox = parseBox(value.fromBox);
+  const toBox = parseBox(value.toBox);
+  if (!isNonEmptyString(cardId) || typeof correct !== 'boolean' || typeof timedOut !== 'boolean') return null;
+  if (fromBox === null || toBox === null || !isTimestamp(fromNextReview) || !isTimestamp(toNextReview)) return null;
+  return { cardId, correct, timedOut, fromBox, fromNextReview, toBox, toNextReview };
+}
+
+export function parseSettings(value: unknown): Settings {
+  const unit = isRecord(value) ? value.intervalUnit : undefined;
+  return { intervalUnit: unit === 'minute' ? 'minute' : 'day' };
+}
+
+function parseSession(value: unknown, decks: readonly Deck[], cards: readonly Flashcard[]): Session | null {
+  if (!isRecord(value)) return null;
+  const { deckId, queue, answers, startedAt, finishedAt } = value;
+  const mode = value.mode === 'timed' ? 'timed' : value.mode === 'normal' ? 'normal' : null;
+  if (mode === null || !isNonEmptyString(deckId) || !decks.some((d) => d.id === deckId)) return null;
+  if (!isTimestamp(startedAt) || !(finishedAt === null || isTimestamp(finishedAt))) return null;
+  if (!Array.isArray(queue) || !Array.isArray(answers)) return null;
+
+  const queueIds: string[] = [];
+  for (const id of queue) {
+    if (!isNonEmptyString(id) || queueIds.includes(id)) return null;
+    if (!cards.some((c) => c.id === id && c.deckId === deckId)) return null;
+    queueIds.push(id);
+  }
+  const parsedAnswers: SessionAnswer[] = [];
+  for (const raw of answers) {
+    const answer = parseAnswer(raw);
+    if (answer === null) return null;
+    parsedAnswers.push(answer);
+  }
+  if (parsedAnswers.length > queueIds.length) return null;
+  if (parsedAnswers.some((a, i) => a.cardId !== queueIds[i])) return null;
+  return { deckId, mode, queue: queueIds, answers: parsedAnswers, startedAt, finishedAt };
+}
+
+function parseList<T>(value: unknown, parseItem: (item: unknown) => T | null): { items: T[]; dropped: number } {
+  if (value === undefined) return { items: [], dropped: 0 };
+  if (!Array.isArray(value)) return { items: [], dropped: 1 };
+  const items: T[] = [];
+  let dropped = 0;
+  for (const raw of value) {
+    const item = parseItem(raw);
+    if (item === null) dropped += 1;
+    else items.push(item);
+  }
+  return { items, dropped };
+}
+
+export interface ParsedCollections {
+  decks: Deck[];
+  cards: Flashcard[];
+  /** تعداد موردهای نامعتبر، تکراری یا بی‌صاحب که کنار گذاشته شدند */
+  dropped: number;
+}
+
+export function parseCollections(rawDecks: unknown, rawCards: unknown): ParsedCollections {
+  const parsedDecks = parseList(rawDecks, parseDeck);
+  const parsedCards = parseList(rawCards, parseCard);
+  let dropped = parsedDecks.dropped + parsedCards.dropped;
+
+  const decks: Deck[] = [];
+  const deckIds = new Set<string>();
+  const deckNames = new Set<string>();
+  for (const deck of parsedDecks.items) {
+    const nameKey = deck.name.trim().toLocaleLowerCase();
+    if (deckIds.has(deck.id) || deckNames.has(nameKey)) {
+      dropped += 1;
+      continue;
+    }
+    deckIds.add(deck.id);
+    deckNames.add(nameKey);
+    decks.push(deck);
+  }
+
+  const cards: Flashcard[] = [];
+  const cardIds = new Set<string>();
+  for (const card of parsedCards.items) {
+    if (cardIds.has(card.id) || !deckIds.has(card.deckId)) {
+      dropped += 1;
+      continue;
+    }
+    cardIds.add(card.id);
+    cards.push(card);
+  }
+  return { decks, cards, dropped };
+}
+
+export interface ParsedAppData {
+  data: AppData;
+  dropped: number;
+}
+
+/** داده ذخیره‌شده را با کنار گذاشتن موارد خراب بازیابی می‌کند؛ برای ساختار کاملاً نامعتبر null. */
+export function parseAppData(raw: unknown): ParsedAppData | null {
+  if (!isRecord(raw)) return null;
+  const { decks, cards, dropped } = parseCollections(raw.decks, raw.cards);
+  const hasSession = raw.session !== undefined && raw.session !== null;
+  const session = hasSession ? parseSession(raw.session, decks, cards) : null;
+  return {
+    data: { version: 1, decks, cards, settings: parseSettings(raw.settings), session },
+    dropped: dropped + (hasSession && session === null ? 1 : 0),
+  };
+}
