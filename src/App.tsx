@@ -3,11 +3,12 @@ import { AllCardsPage } from './pages/AllCardsPage';
 import { DeckPage } from './pages/DeckPage';
 import { DecksPage } from './pages/DecksPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { StudyPage } from './pages/StudyPage';
 import { useRoute, type Route } from './router';
 import { StoreProvider, useStore } from './state/store';
 
 const NAV: { href: string; label: string; match: Route['name'][] }[] = [
-  { href: '#/', label: 'مجموعه‌ها', match: ['decks', 'deck'] },
+  { href: '#/', label: 'مجموعه‌ها', match: ['decks', 'deck', 'study'] },
   { href: '#/cards', label: 'همه کارت‌ها', match: ['cards'] },
   { href: '#/settings', label: 'تنظیمات', match: ['settings'] },
 ];
@@ -18,6 +19,8 @@ function Page({ route }: { route: Route }) {
       return <DecksPage />;
     case 'deck':
       return <DeckPage deckId={route.id} />;
+    case 'study':
+      return <StudyPage deckId={route.deckId} />;
     case 'cards':
       return <AllCardsPage />;
     case 'settings':

@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 export type Route =
   | { name: 'decks' }
   | { name: 'deck'; id: string }
+  | { name: 'study'; deckId: string }
   | { name: 'cards' }
   | { name: 'settings' }
   | { name: 'notFound' };
@@ -19,6 +20,7 @@ export function parseRoute(hash: string): Route {
   const [first, second] = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (first === undefined) return { name: 'decks' };
   if (first === 'deck' && second) return { name: 'deck', id: safeDecode(second) };
+  if (first === 'study' && second) return { name: 'study', deckId: safeDecode(second) };
   if (first === 'cards') return { name: 'cards' };
   if (first === 'settings') return { name: 'settings' };
   return { name: 'notFound' };
@@ -35,6 +37,10 @@ export function useRoute(): Route {
 
 export function deckPath(id: string): string {
   return `#/deck/${encodeURIComponent(id)}`;
+}
+
+export function studyPath(deckId: string): string {
+  return `#/study/${encodeURIComponent(deckId)}`;
 }
 
 export function navigate(path: string): void {
