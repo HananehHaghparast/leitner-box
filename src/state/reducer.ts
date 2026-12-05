@@ -1,5 +1,6 @@
-import type { AppData, Deck, Flashcard, IntervalUnit } from '../types';
+import type { AppData, Deck, Flashcard, IntervalUnit, SessionMode } from '../types';
 import { createCard } from '../logic/leitner';
+import { activeSession, createSession, finishSession, recordAnswer, removeCardFromSession } from '../logic/session';
 import { hasCardErrors, validateCard, validateDeckName } from '../logic/validation';
 
 export type Action =
@@ -10,6 +11,10 @@ export type Action =
   | { type: 'updateCard'; id: string; question: string; answer: string }
   | { type: 'deleteCard'; id: string; now: number }
   | { type: 'setIntervalUnit'; unit: IntervalUnit }
+  | { type: 'startSession'; deckId: string; mode: SessionMode; now: number }
+  | { type: 'answer'; cardId: string; correct: boolean; timedOut: boolean; now: number }
+  | { type: 'finishSession'; now: number }
+  | { type: 'discardSession' }
   | { type: 'replaceAll'; decks: Deck[]; cards: Flashcard[] };
 
 /** همه تغییرات داده فقط از همین تابع خالص می‌گذرند. */
@@ -48,9 +53,27 @@ export function reducer(state: AppData, action: Action): AppData {
       return {
         ...state,
         cards: state.cards.filter((c) => c.id !== action.id),
+        session: state.session ? removeCardFromSession(state.session, action.id, action.now) : null,
       };
     case 'setIntervalUnit':
       return { ...state, settings: { ...state.settings, intervalUnit: action.unit } };
+    case 'startSession': {
+      if (activeSession(state.session) !== null) return state;
+      const session = createSession(action.deckId, action.mode, state.cards, action.now);
+      return session === null ? state : { ...state, session };
+    }
+    case 'answer': {
+      const { session } = state;
+      const card = state.cards.find((c) => c.id === action.cardId);
+      if (!session || !card) return state;
+      const result = recordAnswer(session, card, action.correct, action.timedOut, action.now, state.settings.intervalUnit);
+      if (result === null) return state;
+      return { ...state, session: result.session, cards: state.cards.map((c) => (c.id === card.id ? result.card : c)) };
+    }
+    case 'finishSession':
+      return state.session ? { ...state, session: finishSession(state.session, action.now) } : state;
+    case 'discardSession':
+      return { ...state, session: null };
     case 'replaceAll':
       return { ...state, decks: action.decks, cards: action.cards, session: null };
   }
