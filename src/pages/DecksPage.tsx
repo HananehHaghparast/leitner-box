@@ -5,7 +5,7 @@ import { NameForm } from '../components/NameForm';
 import { newId } from '../lib/id';
 import { useNow } from '../lib/hooks';
 import { validateDeckName } from '../logic/validation';
-import { deckPath } from '../router';
+import { deckPath, studyPath } from '../router';
 import { useStore } from '../state/store';
 
 export function DecksPage() {
@@ -53,6 +53,9 @@ export function DecksPage() {
                     <CardCountLine cards={data.cards.filter((c) => c.deckId === deck.id)} now={now} />
                   </div>
                   <div className="item-actions">
+                    <a className="btn primary small" href={studyPath(deck.id)}>
+                      مطالعه
+                    </a>
                     <button className="btn small" onClick={() => setEditingId(deck.id)}>
                       ویرایش
                     </button>

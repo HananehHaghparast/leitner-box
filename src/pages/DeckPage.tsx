@@ -5,6 +5,7 @@ import { CardItem } from '../components/CardItem';
 import { EmptyState } from '../components/EmptyState';
 import { newId } from '../lib/id';
 import { useNow } from '../lib/hooks';
+import { studyPath } from '../router';
 import { useStore } from '../state/store';
 
 export function DeckPage({ deckId }: { deckId: string }) {
@@ -33,6 +34,11 @@ export function DeckPage({ deckId }: { deckId: string }) {
       </a>
       <h1>{deck.name}</h1>
       <CardCountLine cards={cards} now={now} />
+      <div className="row">
+        <a className="btn primary" href={studyPath(deck.id)}>
+          مطالعه
+        </a>
+      </div>
 
       <h2>کارت جدید</h2>
       <CardForm
