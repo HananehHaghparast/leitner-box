@@ -127,3 +127,15 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+select { font: inherit; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+input[type='search'] { width: 100%; font: inherit; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.study-card input { width: 100%; font: inherit; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.timer { position: relative; height: 28px; margin-bottom: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.timer-bar { position: absolute; inset-block: 0; inset-inline-start: 0; background: #d0ebff; transition: width 0.25s linear; }
+.timer span { position: relative; display: block; text-align: center; font-size: var(--fs-sm); line-height: 26px; }
+.timer.warn { border-color: var(--bad); }
+.timer.warn .timer-bar { background: #ffc9c9; }
+.timer.warn span { color: var(--bad); font-weight: 700; }

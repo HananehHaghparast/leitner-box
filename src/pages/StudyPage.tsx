@@ -77,6 +77,9 @@ export function StudyPage({ deckId }: { deckId: string }) {
             <button className="btn primary" onClick={() => dispatch({ type: 'startSession', deckId, mode: 'normal', now: Date.now() })}>
               شروع جلسه
             </button>
+            <button className="btn" onClick={() => dispatch({ type: 'startSession', deckId, mode: 'timed', now: Date.now() })}>
+              جلسه زمان‌دار (۱۵ ثانیه برای هر کارت)
+            </button>
           </div>
         </>
       )}
