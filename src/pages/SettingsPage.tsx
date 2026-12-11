@@ -1,3 +1,4 @@
+import { DataTransfer } from '../components/DataTransfer';
 import { useStore } from '../state/store';
 import type { IntervalUnit } from '../types';
 
@@ -26,6 +27,7 @@ export function SettingsPage() {
           </label>
         ))}
       </fieldset>
+      <DataTransfer />
     </section>
   );
 }
