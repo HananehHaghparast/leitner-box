@@ -1,6 +1,9 @@
 import type { Flashcard, IntervalUnit, Session, SessionAnswer, SessionMode } from '../types';
 import { applyAnswer, dueCards } from './leitner';
 
+export const TIME_LIMIT_MS = 15_000;
+export const WARNING_MS = 5_000;
+
 export function createSession(deckId: string, mode: SessionMode, cards: readonly Flashcard[], now: number): Session | null {
   const due = dueCards(
     cards.filter((c) => c.deckId === deckId),
