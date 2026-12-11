@@ -1,6 +1,13 @@
-import type { AppData, Deck, Flashcard, IntervalUnit, SessionMode } from '../types';
+import type { AppData, Deck, Flashcard, IntervalUnit, Session, SessionMode } from '../types';
+import { buildClozeCards } from '../logic/cloze';
 import { createCard } from '../logic/leitner';
-import { activeSession, createSession, finishSession, recordAnswer, removeCardFromSession } from '../logic/session';
+import {
+  activeSession,
+  createSession,
+  finishSession,
+  recordAnswer,
+  removeCardFromSession,
+} from '../logic/session';
 import { hasCardErrors, validateCard, validateDeckName } from '../logic/validation';
 
 export type Action =
@@ -13,9 +20,15 @@ export type Action =
   | { type: 'setIntervalUnit'; unit: IntervalUnit }
   | { type: 'startSession'; deckId: string; mode: SessionMode; now: number }
   | { type: 'answer'; cardId: string; correct: boolean; timedOut: boolean; now: number }
+  | { type: 'saveCloze'; deckId: string; groupId: string; text: string; ids: string[]; now: number }
+  | { type: 'deleteCloze'; groupId: string; now: number }
   | { type: 'finishSession'; now: number }
   | { type: 'discardSession' }
   | { type: 'replaceAll'; decks: Deck[]; cards: Flashcard[] };
+
+function removeCardsFromSession(session: Session | null, ids: readonly string[], now: number): Session | null {
+  return session === null ? null : ids.reduce((s, id) => removeCardFromSession(s, id, now), session);
+}
 
 /** همه تغییرات داده فقط از همین تابع خالص می‌گذرند. */
 export function reducer(state: AppData, action: Action): AppData {
@@ -45,6 +58,7 @@ export function reducer(state: AppData, action: Action): AppData {
     }
     case 'updateCard': {
       if (hasCardErrors(validateCard(action.question, action.answer))) return state;
+      if (state.cards.some((c) => c.id === action.id && c.cloze)) return state;
       const question = action.question.trim();
       const answer = action.answer.trim();
       return { ...state, cards: state.cards.map((c) => (c.id === action.id ? { ...c, question, answer } : c)) };
@@ -69,6 +83,27 @@ export function reducer(state: AppData, action: Action): AppData {
       const result = recordAnswer(session, card, action.correct, action.timedOut, action.now, state.settings.intervalUnit);
       if (result === null) return state;
       return { ...state, session: result.session, cards: state.cards.map((c) => (c.id === card.id ? result.card : c)) };
+    }
+    case 'saveCloze': {
+      if (!state.decks.some((d) => d.id === action.deckId)) return state;
+      const existing = state.cards.filter((c) => c.cloze?.groupId === action.groupId);
+      const built = buildClozeCards(action.text, existing, action.deckId, action.groupId, action.ids, action.now);
+      if (built === null) return state;
+      const keptIds = new Set(built.map((c) => c.id));
+      const removed = existing.filter((c) => !keptIds.has(c.id)).map((c) => c.id);
+      return {
+        ...state,
+        cards: [...state.cards.filter((c) => c.cloze?.groupId !== action.groupId), ...built],
+        session: removeCardsFromSession(state.session, removed, action.now),
+      };
+    }
+    case 'deleteCloze': {
+      const removed = state.cards.filter((c) => c.cloze?.groupId === action.groupId).map((c) => c.id);
+      return {
+        ...state,
+        cards: state.cards.filter((c) => c.cloze?.groupId !== action.groupId),
+        session: removeCardsFromSession(state.session, removed, action.now),
+      };
     }
     case 'finishSession':
       return state.session ? { ...state, session: finishSession(state.session, action.now) } : state;
