@@ -1,4 +1,4 @@
-import type { AppData, BoxNumber, Deck, Flashcard, Session, SessionAnswer, Settings } from '../types';
+import type { AppData, BoxNumber, ClozeInfo, Deck, Flashcard, Session, SessionAnswer, Settings } from '../types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,6 +36,13 @@ export function parseDeck(value: unknown): Deck | null {
   return { id, name };
 }
 
+function parseCloze(value: unknown): ClozeInfo | null {
+  if (!isRecord(value)) return null;
+  const { groupId, blank, source } = value;
+  if (!isNonEmptyString(groupId) || !isNonEmptyString(blank) || !isNonEmptyString(source)) return null;
+  return { groupId, blank, source };
+}
+
 export function parseCard(value: unknown): Flashcard | null {
   if (!isRecord(value)) return null;
   const { id, deckId, question, answer, nextReview } = value;
@@ -43,7 +50,9 @@ export function parseCard(value: unknown): Flashcard | null {
   if (!isNonEmptyString(id) || !isNonEmptyString(deckId)) return null;
   if (!isNonEmptyString(question) || !isNonEmptyString(answer)) return null;
   if (box === null || !isTimestamp(nextReview)) return null;
-  return { id, deckId, question, answer, box, nextReview };
+  if (value.cloze === undefined) return { id, deckId, question, answer, box, nextReview };
+  const cloze = parseCloze(value.cloze);
+  return cloze === null ? null : { id, deckId, question, answer, box, nextReview, cloze };
 }
 
 function parseAnswer(value: unknown): SessionAnswer | null {

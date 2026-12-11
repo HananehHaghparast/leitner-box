@@ -7,6 +7,14 @@ export interface Deck {
   name: string;
 }
 
+export interface ClozeInfo {
+  groupId: string;
+  /** عبارت پنهان‌شده در این کارت */
+  blank: string;
+  /** متن کامل با نشانه‌گذاری [[ ]] */
+  source: string;
+}
+
 export interface Flashcard {
   id: string;
   deckId: string;
@@ -15,6 +23,8 @@ export interface Flashcard {
   box: BoxNumber;
   /** زمان مرور بعدی (میلی‌ثانیه از epoch) */
   nextReview: number;
+  /** فقط برای کارت‌های جای خالی */
+  cloze?: ClozeInfo;
 }
 
 export interface Settings {
