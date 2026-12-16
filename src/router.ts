@@ -4,6 +4,7 @@ export type Route =
   | { name: 'decks' }
   | { name: 'deck'; id: string }
   | { name: 'study'; deckId: string }
+  | { name: 'quiz'; deckId: string }
   | { name: 'cards' }
   | { name: 'settings' }
   | { name: 'notFound' };
@@ -21,6 +22,7 @@ export function parseRoute(hash: string): Route {
   if (first === undefined) return { name: 'decks' };
   if (first === 'deck' && second) return { name: 'deck', id: safeDecode(second) };
   if (first === 'study' && second) return { name: 'study', deckId: safeDecode(second) };
+  if (first === 'quiz' && second) return { name: 'quiz', deckId: safeDecode(second) };
   if (first === 'cards') return { name: 'cards' };
   if (first === 'settings') return { name: 'settings' };
   return { name: 'notFound' };
@@ -41,6 +43,10 @@ export function deckPath(id: string): string {
 
 export function studyPath(deckId: string): string {
   return `#/study/${encodeURIComponent(deckId)}`;
+}
+
+export function quizPath(deckId: string): string {
+  return `#/quiz/${encodeURIComponent(deckId)}`;
 }
 
 export function navigate(path: string): void {
