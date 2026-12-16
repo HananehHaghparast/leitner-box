@@ -1,11 +1,12 @@
 import { EmptyState } from '../components/EmptyState';
+import { MissingDeck } from '../components/MissingDeck';
 import { SessionResult } from '../components/SessionResult';
 import { StudyRunner } from '../components/StudyRunner';
 import { formatDateTime, formatNumber } from '../lib/format';
 import { useNow } from '../lib/hooks';
 import { dueCards, earliestReview } from '../logic/leitner';
 import { activeSession, summarize } from '../logic/session';
-import { studyPath } from '../router';
+import { quizPath, studyPath } from '../router';
 import { useStore } from '../state/store';
 
 export function StudyPage({ deckId }: { deckId: string }) {
@@ -14,11 +15,7 @@ export function StudyPage({ deckId }: { deckId: string }) {
   const deck = data.decks.find((d) => d.id === deckId);
 
   if (!deck) {
-    return (
-      <EmptyState>
-        مجموعه پیدا نشد. <a href="#/">بازگشت به مجموعه‌ها</a>
-      </EmptyState>
-    );
+    return <MissingDeck />;
   }
 
   const { session } = data;
@@ -82,6 +79,13 @@ export function StudyPage({ deckId }: { deckId: string }) {
             </button>
           </div>
         </>
+      )}
+      <h2>آزمون نوشتاری</h2>
+      <p className="muted">تمرین مستقل است و جعبه و زمان مرور کارت‌ها را تغییر نمی‌دهد.</p>
+      {deckCards.length > 0 && (
+        <a className="btn" href={quizPath(deckId)}>
+          شروع آزمون نوشتاری
+        </a>
       )}
     </section>
   );

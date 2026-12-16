@@ -53,6 +53,29 @@ export function recordAnswer(
   return { session: { ...session, answers, finishedAt }, card: updated };
 }
 
+/** آخرین پاسخ را برمی‌گرداند و وضعیت کارت را به حالت قبل برمی‌گرداند. فقط در جلسه عادی نیمه‌تمام. */
+export function undoLastAnswer(session: Session, cards: readonly Flashcard[]): AnswerResult | null {
+  const last = session.answers[session.answers.length - 1];
+  const card = cards.find((c) => c.id === last?.cardId);
+  if (session.finishedAt !== null || session.mode !== 'normal' || !last || !card) return null;
+  return {
+    session: { ...session, answers: session.answers.slice(0, -1) },
+    card: { ...card, box: last.fromBox, nextReview: last.fromNextReview },
+  };
+}
+
+/** پاسخ برگردانده‌شده را دوباره اعمال می‌کند؛ فقط اگر کارت جاری همان باشد. */
+export function redoAnswer(session: Session, cards: readonly Flashcard[], answer: SessionAnswer, now: number): AnswerResult | null {
+  const card = cards.find((c) => c.id === answer.cardId);
+  if (session.mode !== 'normal' || currentCardId(session) !== answer.cardId || !card) return null;
+  const answers = [...session.answers, answer];
+  const finishedAt = answers.length >= session.queue.length ? now : null;
+  return {
+    session: { ...session, answers, finishedAt },
+    card: { ...card, box: answer.toBox, nextReview: answer.toNextReview },
+  };
+}
+
 export function finishSession(session: Session, now: number): Session {
   return session.finishedAt === null ? { ...session, finishedAt: now } : session;
 }
