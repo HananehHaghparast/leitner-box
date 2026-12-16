@@ -1,12 +1,15 @@
-import type { AppData, Deck, Flashcard, IntervalUnit, Session, SessionMode } from '../types';
+import type { AppData, Deck, Flashcard, IntervalUnit, Session, SessionAnswer, SessionMode } from '../types';
 import { buildClozeCards } from '../logic/cloze';
 import { createCard } from '../logic/leitner';
 import {
+  type AnswerResult,
   activeSession,
   createSession,
   finishSession,
   recordAnswer,
+  redoAnswer,
   removeCardFromSession,
+  undoLastAnswer,
 } from '../logic/session';
 import { hasCardErrors, validateCard, validateDeckName } from '../logic/validation';
 
@@ -20,6 +23,8 @@ export type Action =
   | { type: 'setIntervalUnit'; unit: IntervalUnit }
   | { type: 'startSession'; deckId: string; mode: SessionMode; now: number }
   | { type: 'answer'; cardId: string; correct: boolean; timedOut: boolean; now: number }
+  | { type: 'undoAnswer' }
+  | { type: 'redoAnswer'; answer: SessionAnswer; now: number }
   | { type: 'saveCloze'; deckId: string; groupId: string; text: string; ids: string[]; now: number }
   | { type: 'deleteCloze'; groupId: string; now: number }
   | { type: 'finishSession'; now: number }
@@ -28,6 +33,10 @@ export type Action =
 
 function removeCardsFromSession(session: Session | null, ids: readonly string[], now: number): Session | null {
   return session === null ? null : ids.reduce((s, id) => removeCardFromSession(s, id, now), session);
+}
+
+function applyResult(state: AppData, result: AnswerResult): AppData {
+  return { ...state, session: result.session, cards: state.cards.map((c) => (c.id === result.card.id ? result.card : c)) };
 }
 
 /** همه تغییرات داده فقط از همین تابع خالص می‌گذرند. */
@@ -81,8 +90,15 @@ export function reducer(state: AppData, action: Action): AppData {
       const card = state.cards.find((c) => c.id === action.cardId);
       if (!session || !card) return state;
       const result = recordAnswer(session, card, action.correct, action.timedOut, action.now, state.settings.intervalUnit);
-      if (result === null) return state;
-      return { ...state, session: result.session, cards: state.cards.map((c) => (c.id === card.id ? result.card : c)) };
+      return result === null ? state : applyResult(state, result);
+    }
+    case 'undoAnswer': {
+      const result = state.session ? undoLastAnswer(state.session, state.cards) : null;
+      return result === null ? state : applyResult(state, result);
+    }
+    case 'redoAnswer': {
+      const result = state.session ? redoAnswer(state.session, state.cards, action.answer, action.now) : null;
+      return result === null ? state : applyResult(state, result);
     }
     case 'saveCloze': {
       if (!state.decks.some((d) => d.id === action.deckId)) return state;

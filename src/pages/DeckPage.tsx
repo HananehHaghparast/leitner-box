@@ -4,6 +4,7 @@ import { CardForm } from '../components/CardForm';
 import { CardItem } from '../components/CardItem';
 import { ClozeForm } from '../components/ClozeForm';
 import { EmptyState } from '../components/EmptyState';
+import { MissingDeck } from '../components/MissingDeck';
 import { newId } from '../lib/id';
 import { useNow } from '../lib/hooks';
 import { studyPath } from '../router';
@@ -17,11 +18,7 @@ export function DeckPage({ deckId }: { deckId: string }) {
   const deck = data.decks.find((d) => d.id === deckId);
 
   if (!deck) {
-    return (
-      <EmptyState>
-        مجموعه پیدا نشد. <a href="#/">بازگشت به مجموعه‌ها</a>
-      </EmptyState>
-    );
+    return <MissingDeck />;
   }
   const cards = data.cards.filter((c) => c.deckId === deckId);
   const shownGroups = new Set<string>();
