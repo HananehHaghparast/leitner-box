@@ -1,0 +1,97 @@
+{
+  "format": "leitner-box",
+  "version": 1,
+  "decks": [
+    {
+      "id": "sample-en",
+      "name": "English vocabulary"
+    },
+    {
+      "id": "sample-fa",
+      "name": "دانستنی‌ها"
+    }
+  ],
+  "cards": [
+    {
+      "id": "sample-card-1",
+      "deckId": "sample-en",
+      "question": "What does hello mean in Persian?",
+      "answer": "سلام",
+      "box": 9,
+      "nextReview": 0
+    },
+    {
+      "id": "sample-card-2",
+      "deckId": "sample-fa",
+      "question": "پایتخت ایران چیست؟",
+      "answer": "تهران",
+      "box": 1,
+      "nextReview": 1e+100
+    },
+    {
+      "id": "sample-card-3",
+      "deckId": "sample-en",
+      "question": "The capital of [...] is Berlin",
+      "answer": "Germany",
+      "box": 1,
+      "nextReview": 0,
+      "cloze": {
+        "groupId": "group-en",
+        "source": "[[Germany",
+        "blank": "Germany"
+      }
+    },
+    {
+      "id": "sample-card-4",
+      "deckId": "sample-en",
+      "question": "The capital of Germany is [...]",
+      "answer": "Berlin",
+      "box": 1,
+      "nextReview": 0,
+      "cloze": {
+        "groupId": "group-en",
+        "source": "The capital of [[Germany]] is [[Berlin]]",
+        "blank": "Berlin"
+      }
+    },
+    {
+      "id": "sample-card-5",
+      "deckId": "sample-fa",
+      "question": "پایتخت ایران [...] است",
+      "answer": "تهران",
+      "box": 1,
+      "nextReview": 0,
+      "cloze": {
+        "groupId": "group-fa",
+        "source": "پایتخت ایران [[تهران]] است",
+        "blank": "تهران"
+      }
+    },
+    {
+      "id": "sample-card-6",
+      "deckId": "sample-en",
+      "question": "[...] first, A second",
+      "answer": "A",
+      "box": 1,
+      "nextReview": 0,
+      "cloze": {
+        "groupId": "group-repeat",
+        "source": "[[A]] first, [[A]] second",
+        "blank": "A"
+      }
+    },
+    {
+      "id": "sample-card-7",
+      "deckId": "sample-en",
+      "question": "A first, [...] second",
+      "answer": "A",
+      "box": 5,
+      "nextReview": 0,
+      "cloze": {
+        "groupId": "group-repeat",
+        "source": "[[A]] first, [[A]] second",
+        "blank": "A"
+      }
+    }
+  ]
+}

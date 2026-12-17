@@ -36,3 +36,31 @@ describe('ساخت کارت‌های جای خالی', () => {
     expect(edited[1]?.nextReview).toBe(50);
   });
 });
+
+describe('حالت‌های مرزی جای خالی', () => {
+  it('جای خالی انگلیسی انتهای جمله و جای خالی‌های مجاور معتبرند', () => {
+    expect(buildClozeCards('The capital is [[Berlin]]', [], 'd', 'g', ['1'], 5)?.[0]?.question).toBe('The capital is [...]');
+    expect(parseCloze('[[A]][[B]]').ok).toBe(true);
+    expect(parseCloze('[[[A]]]').ok).toBe(false);
+    expect(parseCloze('[[A]]]').ok).toBe(false);
+  });
+
+  it('حذف اولین عبارت تکراری، وضعیت عبارت دوم را حفظ می‌کند', () => {
+    const cards = buildClozeCards('[[A]] first, [[A]] second', [], 'd', 'g', ['one', 'two'], 5) ?? [];
+    const reviewed = cards.map((c) => c.id === 'two' ? { ...c, box: BOX_3, nextReview: 99 } : c);
+    const edited = buildClozeCards('A first, [[A]] second', reviewed, 'd', 'g', ['new'], 50);
+    expect(edited?.map((c) => [c.id, c.box, c.nextReview])).toEqual([['two', 3, 99]]);
+  });
+
+  it('نشانه‌گذاری یک عبارت تکراری تازه، کارت قدیمی را جابه‌جا نمی‌کند', () => {
+    const old = buildClozeCards('A first, [[A]] second', [], 'd', 'g', ['old'], 5) ?? [];
+    const edited = buildClozeCards('[[A]] first, [[A]] second', old, 'd', 'g', ['new'], 50);
+    expect(edited?.map((c) => c.id)).toEqual(['new', 'old']);
+  });
+
+  it('افزودن عبارت تکراری به ابتدای متن، کارت‌های قبلی را حفظ می‌کند', () => {
+    const old = buildClozeCards('[[A]] first, [[A]] second', [], 'd', 'g', ['one', 'two'], 5) ?? [];
+    const edited = buildClozeCards('[[A]] zero, [[A]] first, [[A]] second', old, 'd', 'g', ['new'], 50);
+    expect(edited?.map((c) => c.id)).toEqual(['new', 'one', 'two']);
+  });
+});

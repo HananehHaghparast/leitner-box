@@ -32,14 +32,14 @@ export function CardForm({ initialQuestion = '', initialAnswer = '', submitLabel
       <div className="field">
         <label>
           سوال
-          <textarea rows={2} value={question} aria-invalid={errors.question !== null} onChange={(e) => setQuestion(e.target.value)} />
+          <textarea dir="auto" rows={2} value={question} aria-invalid={errors.question !== null} onChange={(e) => setQuestion(e.target.value)} />
         </label>
         {errors.question !== null && <p className="error">{errors.question}</p>}
       </div>
       <div className="field">
         <label>
           پاسخ
-          <textarea rows={2} value={answer} aria-invalid={errors.answer !== null} onChange={(e) => setAnswer(e.target.value)} />
+          <textarea dir="auto" rows={2} value={answer} aria-invalid={errors.answer !== null} onChange={(e) => setAnswer(e.target.value)} />
         </label>
         {errors.answer !== null && <p className="error">{errors.answer}</p>}
       </div>

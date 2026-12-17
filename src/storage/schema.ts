@@ -1,3 +1,5 @@
+import { clozeIndex, parseCloze as parseClozeSource } from '../logic/cloze';
+import { nextBox } from '../logic/leitner';
 import type { AppData, BoxNumber, ClozeInfo, Deck, Flashcard, Session, SessionAnswer, Settings } from '../types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -9,7 +11,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 function isTimestamp(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === 'number' && Number.isSafeInteger(value) && Number.isFinite(new Date(value).getTime());
 }
 
 export function parseBox(value: unknown): BoxNumber | null {
@@ -52,7 +54,9 @@ export function parseCard(value: unknown): Flashcard | null {
   if (box === null || !isTimestamp(nextReview)) return null;
   if (value.cloze === undefined) return { id, deckId, question, answer, box, nextReview };
   const cloze = parseCloze(value.cloze);
-  return cloze === null ? null : { id, deckId, question, answer, box, nextReview, cloze };
+  if (cloze === null) return null;
+  const card = { id, deckId, question, answer, box, nextReview, cloze };
+  return clozeIndex(card) < 0 ? null : card;
 }
 
 function parseAnswer(value: unknown): SessionAnswer | null {
@@ -92,6 +96,8 @@ function parseSession(value: unknown, decks: readonly Deck[], cards: readonly Fl
   }
   if (parsedAnswers.length > queueIds.length) return null;
   if (parsedAnswers.some((a, i) => a.cardId !== queueIds[i])) return null;
+  if (finishedAt === null && parsedAnswers.length >= queueIds.length) return null;
+  if (parsedAnswers.some((a) => (a.timedOut && (a.correct || mode !== 'timed')) || a.toBox !== nextBox(a.fromBox, a.correct))) return null;
   return { deckId, mode, queue: queueIds, answers: parsedAnswers, startedAt, finishedAt };
 }
 
@@ -144,7 +150,28 @@ export function parseCollections(rawDecks: unknown, rawCards: unknown): ParsedCo
     cardIds.add(card.id);
     cards.push(card);
   }
-  return { decks, cards, dropped };
+  // یک گروه باید دقیقاً یک کارت برای هر جای خالی داشته باشد؛ گروه ناقص یا ناسازگار بازیابی نمی‌شود.
+  const groups = new Map<string, Flashcard[]>();
+  for (const card of cards) {
+    if (!card.cloze) continue;
+    const group = groups.get(card.cloze.groupId) ?? [];
+    group.push(card);
+    groups.set(card.cloze.groupId, group);
+  }
+  const invalidGroups = new Set<string>();
+  for (const [id, group] of groups) {
+    const first = group[0];
+    if (!first?.cloze) continue;
+    const source = first.cloze.source;
+    const parsed = parseClozeSource(source);
+    if (!parsed.ok || group.length !== parsed.blanks.length ||
+        group.some((c) => c.deckId !== first.deckId || c.cloze?.source !== source) ||
+        new Set(group.map(clozeIndex)).size !== group.length) {
+      invalidGroups.add(id);
+      dropped += group.length;
+    }
+  }
+  return { decks, cards: cards.filter((c) => !c.cloze || !invalidGroups.has(c.cloze.groupId)), dropped };
 }
 
 export interface ParsedAppData {

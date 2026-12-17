@@ -25,9 +25,9 @@ function Quiz({ cards, onRestart }: { cards: readonly Flashcard[]; onRestart: ()
             {grade.mistakes.map((m, i) => (
               <li key={i} className="item">
                 <div className="item-main">
-                  <p className="q">{m.question}</p>
-                  <p className="bad-text">پاسخ شما: {m.given === '' ? '(خالی)' : m.given}</p>
-                  <p className="ok-text">پاسخ درست: {m.expected}</p>
+                  <p className="q" dir="auto">{m.question}</p>
+                  <p className="bad-text">پاسخ شما: <bdi dir="auto">{m.given === '' ? '(خالی)' : m.given}</bdi></p>
+                  <p className="ok-text">پاسخ درست: <bdi dir="auto">{m.expected}</bdi></p>
                 </div>
               </li>
             ))}
@@ -65,8 +65,8 @@ function Quiz({ cards, onRestart }: { cards: readonly Flashcard[]; onRestart: ()
         سوال {formatNumber(index + 1)} از {formatNumber(cards.length)}
       </p>
       <form className="study-card" onSubmit={check}>
-        <p className="study-q">{card.question}</p>
-        <input value={input} readOnly={checked !== null} placeholder="پاسخ را بنویسید" aria-label="پاسخ" autoFocus onChange={(e) => setInput(e.target.value)} />
+        <p className="study-q" dir="auto">{card.question}</p>
+        <input dir="auto" value={input} readOnly={checked !== null} placeholder="پاسخ را بنویسید" aria-label="پاسخ" autoFocus onChange={(e) => setInput(e.target.value)} />
         {checked === null ? (
           <div className="row center">
             <button type="submit" className="btn primary">
@@ -76,7 +76,7 @@ function Quiz({ cards, onRestart }: { cards: readonly Flashcard[]; onRestart: ()
         ) : (
           <>
             <p className={checked.correct ? 'ok-text' : 'bad-text'}>{checked.correct ? 'درست بود.' : 'غلط بود.'}</p>
-            {!checked.correct && <p className="study-a">پاسخ درست: {checked.expected}</p>}
+            <p className="study-a">پاسخ درست: <bdi dir="auto">{checked.expected}</bdi></p>
             <div className="row center">
               <button type="button" className="btn primary" onClick={next}>
                 {index + 1 === cards.length ? 'پایان' : 'بعدی'}

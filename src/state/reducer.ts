@@ -1,5 +1,5 @@
 import type { AppData, Deck, Flashcard, IntervalUnit, Session, SessionAnswer, SessionMode } from '../types';
-import { buildClozeCards } from '../logic/cloze';
+import { buildClozeCards, removeClozeCard } from '../logic/cloze';
 import { createCard } from '../logic/leitner';
 import {
   type AnswerResult,
@@ -72,12 +72,26 @@ export function reducer(state: AppData, action: Action): AppData {
       const answer = action.answer.trim();
       return { ...state, cards: state.cards.map((c) => (c.id === action.id ? { ...c, question, answer } : c)) };
     }
-    case 'deleteCard':
+    case 'deleteCard': {
+      const target = state.cards.find((c) => c.id === action.id);
+      if (target?.cloze) {
+        const groupId = target.cloze.groupId;
+        const group = state.cards.filter((c) => c.cloze?.groupId === groupId);
+        const remaining = removeClozeCard(target, group);
+        if (remaining === null) return state;
+        const byId = new Map(remaining.map((c) => [c.id, c]));
+        return {
+          ...state,
+          cards: state.cards.filter((c) => c.id !== action.id).map((c) => byId.get(c.id) ?? c),
+          session: removeCardsFromSession(state.session, [action.id], action.now),
+        };
+      }
       return {
         ...state,
         cards: state.cards.filter((c) => c.id !== action.id),
         session: state.session ? removeCardFromSession(state.session, action.id, action.now) : null,
       };
+    }
     case 'setIntervalUnit':
       return { ...state, settings: { ...state.settings, intervalUnit: action.unit } };
     case 'startSession': {

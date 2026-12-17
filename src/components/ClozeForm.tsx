@@ -30,7 +30,7 @@ export function ClozeForm({ initial = '', submitLabel, resetOnSubmit, onSubmit, 
       <div className="field">
         <label>
           متن با جای خالی، مثل «پایتخت ایران [[تهران]] است»
-          <textarea rows={3} value={text} aria-invalid={error !== null} onChange={(e) => setText(e.target.value)} />
+          <textarea dir="auto" rows={3} value={text} aria-invalid={error !== null} onChange={(e) => setText(e.target.value)} />
         </label>
         {error !== null && <p className="error">{error}</p>}
       </div>

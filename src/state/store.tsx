@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useReducer, useState, type Dispatch, type ReactNode } from 'react';
 import type { AppData } from '../types';
 import { loadData, saveData } from '../storage/storage';
-import { reducer, type Action } from './reducer';
+import { initRuntime, runtimeReducer, type RuntimeAction, type SessionRuntime } from './sessionRuntime';
 
 interface StoreValue {
   data: AppData;
-  dispatch: Dispatch<Action>;
+  dispatch: Dispatch<RuntimeAction>;
+  runtime: SessionRuntime;
   warning: string | null;
   saveFailed: boolean;
   dismissWarning: () => void;
@@ -15,7 +16,8 @@ const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(loadData);
-  const [data, dispatch] = useReducer(reducer, initial.data);
+  const [runtime, dispatch] = useReducer(runtimeReducer, initial.data, initRuntime);
+  const { data, deadline } = runtime;
   const [warning, setWarning] = useState(initial.warning);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -23,7 +25,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSaveFailed(!saveData(data));
   }, [data]);
 
-  const value: StoreValue = { data, dispatch, warning, saveFailed, dismissWarning: () => setWarning(null) };
+  useEffect(() => {
+    if (!deadline) return;
+    const expire = () => {
+      const now = Date.now();
+      if (now >= deadline.at) dispatch({ type: 'expireTimedCard', cardId: deadline.cardId, deadline: deadline.at, now });
+    };
+    const timer = window.setTimeout(expire, Math.max(0, deadline.at - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+    };
+  }, [deadline]);
+
+  const value: StoreValue = { data, dispatch, runtime, warning, saveFailed, dismissWarning: () => setWarning(null) };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

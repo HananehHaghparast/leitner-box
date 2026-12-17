@@ -79,3 +79,15 @@ describe('reducer: جای خالی', () => {
     expect(run([{ type: 'saveCloze', deckId: 'd', groupId: 'g', text: 'بدون جای خالی', ids: ['k'], now: 5 }], before)).toEqual(before);
   });
 });
+
+it('حذف یک کارت جای خالی، متن و وضعیت کارت دیگر و صف جلسه را حفظ می‌کند', () => {
+  const created = run([
+    ...SETUP,
+    { type: 'saveCloze', deckId: 'd', groupId: 'g', text: '[[A]] first, [[A]] second', ids: ['k1', 'k2'], now: 5 },
+    { type: 'startSession', deckId: 'd', mode: 'normal', now: 10 },
+  ]);
+  const edited = run([{ type: 'deleteCard', id: 'k1', now: 11 }], created);
+  expect(edited.cards.filter((c) => c.cloze).map((c) => [c.id, c.cloze?.source, c.box, c.nextReview])).toEqual([['k2', 'A first, [[A]] second', 1, 5]]);
+  expect(edited.session?.queue).toEqual(['c1', 'c2', 'k2']);
+  expect(run([{ type: 'deleteCard', id: 'k2', now: 12 }], edited).cards.filter((c) => c.cloze)).toEqual([]);
+});

@@ -11,10 +11,10 @@ export function StudyCard({ card, onAnswer }: Props) {
   const [revealed, setRevealed] = useState(false);
   return (
     <div className="study-card">
-      <p className="study-q">{card.question}</p>
+      <p className="study-q" dir="auto">{card.question}</p>
       {revealed ? (
         <>
-          <p className="study-a">{card.answer}</p>
+          <p className="study-a" dir="auto">{card.answer}</p>
           <div className="row center">
             <button className="btn ok" onClick={() => onAnswer(true)}>
               بلد بودم

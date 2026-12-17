@@ -24,7 +24,7 @@ export function AllCardsPage() {
       <h1>همه کارت‌ها</h1>
       <div className="row">
         <div className="field grow">
-          <input type="search" value={query} placeholder="جست‌وجو در سوال و پاسخ" aria-label="جست‌وجو" onChange={(e) => setQuery(e.target.value)} />
+          <input dir="auto" type="search" value={query} placeholder="جست‌وجو در سوال و پاسخ" aria-label="جست‌وجو" onChange={(e) => setQuery(e.target.value)} />
         </div>
         <select value={status} aria-label="فیلتر وضعیت مرور" onChange={(e) => setStatus(FILTERS.find((f) => f.value === e.target.value)?.value ?? 'all')}>
           {FILTERS.map((f) => (

@@ -38,7 +38,7 @@ export function StudyPage({ deckId }: { deckId: string }) {
         </EmptyState>
       );
     }
-    return <StudyRunner session={running} cards={data.cards} dispatch={dispatch} />;
+    return <StudyRunner session={running} cards={data.cards} />;
   }
 
   if (session !== null && session.deckId === deckId) {

@@ -112,9 +112,14 @@ export function DeckPage({ deckId }: { deckId: string }) {
                       <button className="btn small" onClick={() => setEditingGroup(groupId)}>
                         ویرایش متن
                       </button>
-                      <button className="btn danger small" onClick={() => removeGroup(groupId)}>
-                        حذف همه جای‌خالی‌ها
+                      <button className="btn danger small" onClick={() => removeCard(card.id)}>
+                        حذف این کارت
                       </button>
+                      {cards.filter((c) => c.cloze?.groupId === groupId).length > 1 && (
+                        <button className="btn danger small" onClick={() => removeGroup(groupId)}>
+                          حذف همه جای‌خالی‌ها
+                        </button>
+                      )}
                     </>
                   ) : (
                     <>

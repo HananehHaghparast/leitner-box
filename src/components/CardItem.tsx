@@ -15,8 +15,8 @@ export function CardItem({ card, now, deckName, actions }: Props) {
   return (
     <li className="item">
       <div className="item-main">
-        <p className="q">{card.question}</p>
-        <p className="a">{card.answer}</p>
+        <p className="q" dir="auto">{card.question}</p>
+        <p className="a" dir="auto">{card.answer}</p>
         <p className="meta">
           {deckName !== undefined && <span>{deckName} · </span>}
           <span>جعبه {formatNumber(card.box)}</span> ·{' '}

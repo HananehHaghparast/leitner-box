@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 
 /** زمان فعلی که هر چند ثانیه تازه می‌شود تا شمارنده‌های «آماده مرور» کهنه نشوند. */
 export function useNow(intervalMs = 15_000): number {
-  const [now, setNow] = useState(() => Date.now());
+  const [, setTick] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    const id = window.setInterval(() => setTick((n) => n + 1), intervalMs);
     return () => window.clearInterval(id);
   }, [intervalMs]);
-  return now;
+  // در بازنمایی ناشی از تغییر کارت هم زمان تازه است، نه فقط پس از تیک بعدی.
+  return Date.now();
 }
